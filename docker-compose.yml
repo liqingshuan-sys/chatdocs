@@ -1,0 +1,36 @@
+version: "3.9"
+
+services:
+  pgvector:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: chatdocs
+      POSTGRES_USER: chatdocs
+      POSTGRES_PASSWORD: chatdocs
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      - USE_LOCAL_EMBEDDING=true
+      - DATABASE_URL=postgresql+asyncpg://chatdocs:chatdocs@pgvector:5432/chatdocs
+    depends_on:
+      - pgvector
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
